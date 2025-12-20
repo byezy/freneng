@@ -10,6 +10,7 @@ use freneng::perform_renames;
 use freneng::find_matching_files_recursive;
 use tokio::fs;
 use tempfile::TempDir;
+use std::path::PathBuf;
 
 // ============================================================================
 // Integration tests: Full renaming workflow (generate_preview + perform_renames)
@@ -416,7 +417,108 @@ async fn test_recursive_files_preserve_paths_in_preview() {
     
     let thumb_rename = preview.renames.iter()
         .find(|r| r.old_path.file_name().unwrap() == "thumb.png").unwrap();
-    assert!(thumb_rename.new_path.parent().unwrap() == subsubdir,
+        assert!(thumb_rename.new_path.parent().unwrap() == subsubdir,
         "Thumbnail should stay in nested subdirectory");
+}
+
+#[tokio::test]
+async fn test_full_rename_workflow_with_test_data_structure() {
+    let engine = RenamingEngine;
+    // Use actual test_data files from nested structure
+    let files = vec![
+        PathBuf::from("../test_data/Photos/IMG_001.jpg"),
+        PathBuf::from("../test_data/Photos/IMG_002.jpg"),
+        PathBuf::from("../test_data/Photos/IMG_003.jpg"),
+    ];
+    
+    // Generate preview
+    let preview = engine.generate_preview(&files, "%L%N_%C2.%E").await.unwrap();
+    
+    // Verify preview preserves directory structure
+    for rename in &preview.renames {
+        assert!(rename.old_path.to_string_lossy().contains("Photos"));
+        assert!(rename.new_path.to_string_lossy().contains("Photos"));
+        assert_eq!(rename.old_path.parent(), rename.new_path.parent(),
+            "Files should stay in same directory");
+    }
+    
+    println!("=== test_full_rename_workflow_with_test_data_structure ===");
+    println!("Pattern: %L%N_%C2.%E");
+    for rename in &preview.renames {
+        println!("  {} -> {}", rename.old_path.display(), rename.new_path.display());
+    }
+    
+    assert_eq!(preview.renames.len(), 3);
+    assert_eq!(preview.renames[0].new_name, "img_001_01.jpg");
+    assert_eq!(preview.renames[1].new_name, "img_002_02.jpg");
+    assert_eq!(preview.renames[2].new_name, "img_003_03.jpg");
+    
+    // Note: We don't actually perform the rename to avoid modifying test_data
+    // In a real scenario, you would call perform_renames here
+}
+
+#[tokio::test]
+async fn test_full_rename_workflow_with_deeply_nested_test_data() {
+    let engine = RenamingEngine;
+    // Use files from deeply nested test_data structure
+    let files = vec![
+        PathBuf::from("../test_data/Photos/Vacation/2024/summer_001.jpg"),
+        PathBuf::from("../test_data/Photos/Vacation/2024/summer_002.jpg"),
+    ];
+    
+    // Generate preview with parent directory token
+    let preview = engine.generate_preview(&files, "%P_%L%N.%E").await.unwrap();
+    
+    println!("=== test_full_rename_workflow_with_deeply_nested_test_data ===");
+    println!("Pattern: %P_%L%N.%E");
+    for rename in &preview.renames {
+        println!("  {} -> {}", rename.old_path.display(), rename.new_name);
+        // Verify paths are preserved in deeply nested structure
+        assert!(rename.old_path.to_string_lossy().contains("Photos/Vacation/2024"));
+        assert!(rename.new_path.to_string_lossy().contains("Photos/Vacation/2024"));
+        assert_eq!(rename.old_path.parent(), rename.new_path.parent(),
+            "Files should stay in same directory");
+        // Verify parent directory name (2024) is in the new name
+        assert!(rename.new_name.contains("2024"));
+    }
+    
+    assert_eq!(preview.renames.len(), 2);
+}
+
+#[tokio::test]
+async fn test_full_rename_workflow_with_mixed_test_data_types() {
+    let engine = RenamingEngine;
+    // Use files from different directories and types
+    let files = vec![
+        PathBuf::from("../test_data/Documents/report.pdf"),
+        PathBuf::from("../test_data/Documents/Projects/project_a.txt"),
+        PathBuf::from("../test_data/Documents/Archive/doc1.txt"),
+    ];
+    
+    // Generate preview
+    let preview = engine.generate_preview(&files, "%L%N_%C2.%E").await.unwrap();
+    
+    println!("=== test_full_rename_workflow_with_mixed_test_data_types ===");
+    println!("Pattern: %L%N_%C2.%E");
+    for rename in &preview.renames {
+        println!("  {} -> {}", rename.old_path.display(), rename.new_name);
+        // Verify each file stays in its original directory
+        let old_parent = rename.old_path.parent().unwrap();
+        let new_parent = rename.new_path.parent().unwrap();
+        assert_eq!(old_parent, new_parent,
+            "File should stay in same directory: {:?}", old_parent);
+    }
+    
+    assert_eq!(preview.renames.len(), 3);
+    
+    // Verify extensions are preserved
+    assert_eq!(preview.renames[0].new_name, "report_01.pdf");
+    assert_eq!(preview.renames[1].new_name, "project_a_02.txt");
+    assert_eq!(preview.renames[2].new_name, "doc1_03.txt");
+    
+    // Verify each file is in its correct subdirectory
+    assert!(preview.renames[0].old_path.to_string_lossy().contains("Documents"));
+    assert!(preview.renames[1].old_path.to_string_lossy().contains("Documents/Projects"));
+    assert!(preview.renames[2].old_path.to_string_lossy().contains("Documents/Archive"));
 }
 

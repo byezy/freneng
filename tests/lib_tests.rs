@@ -21,16 +21,6 @@ async fn test_engine_preview_logic() {
         PathBuf::from("../test_data/photo_001.jpg"),
         PathBuf::from("../test_data/photo_002.jpg"),
     ];
-    
-    // Ensure files exist for metadata tokens
-    for file in &files {
-        if fs::metadata(file).await.is_err() {
-            if let Some(parent) = file.parent() {
-                fs::create_dir_all(parent).await.unwrap();
-            }
-            fs::write(file, "test").await.unwrap();
-        }
-    }
 
     let result = engine.generate_preview(&files, "%L%N_v2.%E").await.unwrap();
     
@@ -52,14 +42,6 @@ async fn test_engine_empty_name_detection() {
     let engine = RenamingEngine;
     let files = vec![PathBuf::from("../test_data/photo_001.jpg")];
     
-    // Ensure file exists
-    if fs::metadata(&files[0]).await.is_err() {
-        if let Some(parent) = files[0].parent() {
-            fs::create_dir_all(parent).await.unwrap();
-        }
-        fs::write(&files[0], "test").await.unwrap();
-    }
-    
     // Pattern that results in empty name
     let result = engine.generate_preview(&files, "%X/.//").await.unwrap();
     
@@ -75,14 +57,6 @@ async fn test_engine_empty_name_detection() {
 async fn test_engine_warning_collection() {
     let engine = RenamingEngine;
     let files = vec![PathBuf::from("../test_data/photo_001.jpg")];
-    
-    // Ensure file exists
-    if fs::metadata(&files[0]).await.is_err() {
-        if let Some(parent) = files[0].parent() {
-            fs::create_dir_all(parent).await.unwrap();
-        }
-        fs::write(&files[0], "test").await.unwrap();
-    }
     
     // Pattern with unknown tokens
     let result = engine.generate_preview(&files, "%Z%Q_%N.%E").await.unwrap();
@@ -337,6 +311,141 @@ async fn test_apply_undo_multiple_files() {
     for (old, new) in &files {
         assert!(fs::metadata(old).await.is_ok());
         assert!(fs::metadata(new).await.is_err());
+    }
+}
+
+// ============================================================================
+// Tests using nested test_data structure
+// ============================================================================
+
+#[tokio::test]
+async fn test_engine_preview_with_nested_directories() {
+    let engine = RenamingEngine;
+    let files = vec![
+        PathBuf::from("../test_data/Photos/IMG_001.jpg"),
+        PathBuf::from("../test_data/Photos/IMG_002.jpg"),
+        PathBuf::from("../test_data/Photos/IMG_003.jpg"),
+    ];
+
+    let result = engine.generate_preview(&files, "%L%N_%C2.%E").await.unwrap();
+    
+    println!("=== test_engine_preview_with_nested_directories ===");
+    println!("Pattern: %L%N_%C2.%E");
+    for (i, rename) in result.renames.iter().enumerate() {
+        println!("  File {}: {} -> {}", i + 1, rename.old_path.display(), rename.new_name);
+        // Verify paths are preserved
+        assert_eq!(rename.old_path.parent(), rename.new_path.parent(),
+            "Path should be preserved in same directory");
+    }
+    
+    assert_eq!(result.renames.len(), 3);
+    assert_eq!(result.renames[0].new_name, "img_001_01.jpg");
+    assert_eq!(result.renames[1].new_name, "img_002_02.jpg");
+    assert_eq!(result.renames[2].new_name, "img_003_03.jpg");
+    
+    // Verify all paths are in Photos directory
+    for rename in &result.renames {
+        assert!(rename.old_path.to_string_lossy().contains("Photos"));
+        assert!(rename.new_path.to_string_lossy().contains("Photos"));
+    }
+}
+
+#[tokio::test]
+async fn test_engine_preview_with_deeply_nested_directories() {
+    let engine = RenamingEngine;
+    let files = vec![
+        PathBuf::from("../test_data/Photos/Vacation/2024/summer_001.jpg"),
+        PathBuf::from("../test_data/Photos/Vacation/2024/summer_002.jpg"),
+        PathBuf::from("../test_data/Photos/Vacation/2024/winter_001.jpg"),
+    ];
+
+    let result = engine.generate_preview(&files, "%P_%N.%E").await.unwrap();
+    
+    println!("=== test_engine_preview_with_deeply_nested_directories ===");
+    println!("Pattern: %P_%N.%E");
+    for (i, rename) in result.renames.iter().enumerate() {
+        println!("  File {}: {} -> {}", i + 1, rename.old_path.display(), rename.new_name);
+        // Verify paths are preserved in deeply nested structure
+        assert_eq!(rename.old_path.parent(), rename.new_path.parent(),
+            "Path should be preserved in same directory");
+    }
+    
+    assert_eq!(result.renames.len(), 3);
+    
+    // Verify all paths are in Photos/Vacation/2024 directory
+    for rename in &result.renames {
+        assert!(rename.old_path.to_string_lossy().contains("Photos/Vacation/2024"));
+        assert!(rename.new_path.to_string_lossy().contains("Photos/Vacation/2024"));
+        // Verify parent directory name is included in new name
+        assert!(rename.new_name.contains("2024"));
+    }
+}
+
+#[tokio::test]
+async fn test_engine_preview_with_mixed_file_types() {
+    let engine = RenamingEngine;
+    let files = vec![
+        PathBuf::from("../test_data/Documents/report.pdf"),
+        PathBuf::from("../test_data/Documents/manual.pdf"),
+        PathBuf::from("../test_data/Documents/notes.txt"),
+        PathBuf::from("../test_data/Documents/meeting.txt"),
+    ];
+
+    let result = engine.generate_preview(&files, "%L%N_%C2.%E").await.unwrap();
+    
+    println!("=== test_engine_preview_with_mixed_file_types ===");
+    println!("Pattern: %L%N_%C2.%E");
+    for (i, rename) in result.renames.iter().enumerate() {
+        println!("  File {}: {} -> {}", i + 1, rename.old_path.display(), rename.new_name);
+    }
+    
+    assert_eq!(result.renames.len(), 4);
+    
+    // Verify extensions are preserved
+    assert_eq!(result.renames[0].new_name, "report_01.pdf");
+    assert_eq!(result.renames[1].new_name, "manual_02.pdf");
+    assert_eq!(result.renames[2].new_name, "notes_03.txt");
+    assert_eq!(result.renames[3].new_name, "meeting_04.txt");
+    
+    // Verify all paths are in Documents directory
+    for rename in &result.renames {
+        assert!(rename.old_path.to_string_lossy().contains("Documents"));
+        assert!(rename.new_path.to_string_lossy().contains("Documents"));
+    }
+}
+
+#[tokio::test]
+async fn test_engine_preview_with_subdirectory_files() {
+    let engine = RenamingEngine;
+    let files = vec![
+        PathBuf::from("../test_data/Documents/Projects/project_a.txt"),
+        PathBuf::from("../test_data/Documents/Projects/project_b.txt"),
+        PathBuf::from("../test_data/Documents/Archive/doc1.txt"),
+        PathBuf::from("../test_data/Documents/Archive/doc2.txt"),
+    ];
+
+    let result = engine.generate_preview(&files, "%P_%L%N.%E").await.unwrap();
+    
+    println!("=== test_engine_preview_with_subdirectory_files ===");
+    println!("Pattern: %P_%L%N.%E");
+    for (i, rename) in result.renames.iter().enumerate() {
+        println!("  File {}: {} -> {}", i + 1, rename.old_path.display(), rename.new_name);
+        // Verify paths are preserved in their respective subdirectories
+        assert_eq!(rename.old_path.parent(), rename.new_path.parent(),
+            "Path should be preserved in same directory");
+    }
+    
+    assert_eq!(result.renames.len(), 4);
+    
+    // Verify parent directory names are included (lowercased due to %L modifier)
+    for rename in &result.renames {
+        let parent_name = rename.old_path.parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .unwrap()
+            .to_lowercase();
+        assert!(rename.new_name.contains(&parent_name),
+            "New name should contain parent directory (lowercased): {}", parent_name);
     }
 }
 
