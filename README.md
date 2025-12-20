@@ -1,6 +1,8 @@
 # freneng
 
-The core renaming engine for batch file renaming. This library provides a robust, safe, and powerful DSL for batch file renaming, suitable for use in CLI tools, GUI applications, or web backends.
+A file renaming engine for batch file renaming. This library provides a robust, safe, and powerful DSL for batch file renaming, suitable for use in CLI tools, GUI applications, or web backends.
+
+Inspired by the workings of the legendary Total Commander Multi-Rename Tool.
 
 **📋 [Changelog](CHANGELOG.md)** - See what's new in each version
 
