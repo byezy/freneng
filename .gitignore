@@ -23,3 +23,7 @@ Thumbs.db
 *.bak
 *.backup
 
+# Fren runtime files
+.fren_history.json
+.fren_audit.log
+

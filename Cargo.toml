@@ -2,12 +2,15 @@
 name = "freneng"
 version = "0.1.0"
 edition = "2024"
-description = "Core renaming engine for fren"
+description = "Core renaming engine for fren - a powerful, async-first file renaming library"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/byezy/freneng"
 homepage = "https://github.com/byezy/freneng"
 documentation = "https://docs.rs/freneng"
+authors = ["byezy"]
+keywords = ["rename", "file", "batch", "async", "pattern", "filesystem"]
+categories = ["filesystem", "command-line-utilities"]
 
 [dependencies]
 regex = "1.10"
