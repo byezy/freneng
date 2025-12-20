@@ -9,7 +9,7 @@ repository = "https://github.com/byezy/freneng"
 homepage = "https://github.com/byezy/freneng"
 documentation = "https://docs.rs/freneng"
 authors = ["byezy"]
-keywords = ["rename", "file", "batch", "async", "pattern", "filesystem"]
+keywords = ["rename", "file", "batch", "async", "pattern"]
 categories = ["filesystem", "command-line-utilities"]
 
 [dependencies]
