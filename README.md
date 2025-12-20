@@ -4,6 +4,8 @@ A file renaming engine for batch file renaming. This library provides a robust, 
 
 Inspired by the workings of the legendary Total Commander Multi-Rename Tool.
 
+Contributions are always welcome, whether through pull requests or issues. It’s difficult—if not impossible—to exhaustively test this kind of code across all environments.
+
 **📋 [Changelog](CHANGELOG.md)** - See what's new in each version
 
 ## Features
