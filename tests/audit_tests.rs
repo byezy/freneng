@@ -30,7 +30,7 @@ async fn test_log_audit_entry_creates_file() {
     let result = log_audit_entry(
         "fren list *.txt transform \"%N_backup.%E\" rename --yes",
         Some("%N_backup.%E".to_string()),
-        PathBuf::from("."),
+        temp_dir.path().to_path_buf(),
         successful,
         vec![],
         vec![],
@@ -66,7 +66,7 @@ async fn test_log_audit_entry_with_skipped_and_errors() {
     let result = log_audit_entry(
         "fren list *.txt rename \"%N_backup.%E\" --yes",
         Some("%N_backup.%E".to_string()),
-        PathBuf::from("."),
+        temp_dir.path().to_path_buf(),
         successful,
         skipped,
         errors,
@@ -112,7 +112,7 @@ async fn test_read_audit_log_multiple_entries() {
         let result = log_audit_entry(
             &format!("fren list file{}.txt rename \"%N_backup.%E\" --yes", i),
             Some("%N_backup.%E".to_string()),
-            PathBuf::from("."),
+            temp_dir.path().to_path_buf(),
             vec![(PathBuf::from(format!("file{}.txt", i)), PathBuf::from(format!("file{}_backup.txt", i)))],
             vec![],
             vec![],
@@ -145,7 +145,7 @@ async fn test_audit_entry_contains_user() {
     let result = log_audit_entry(
         "fren list *.txt rename \"%N.%E\" --yes",
         Some("%N.%E".to_string()),
-        PathBuf::from("."),
+        temp_dir.path().to_path_buf(),
         vec![(PathBuf::from("test.txt"), PathBuf::from("new.txt"))],
         vec![],
         vec![],
@@ -176,7 +176,7 @@ async fn test_audit_entry_contains_command() {
     let result = log_audit_entry(
         command,
         Some("%N_backup.%E".to_string()),
-        PathBuf::from("."),
+        temp_dir.path().to_path_buf(),
         vec![],
         vec![],
         vec![],
@@ -207,7 +207,7 @@ async fn test_clear_audit_log() {
     let result = log_audit_entry(
         "fren list *.txt rename \"%N.%E\" --yes",
         Some("%N.%E".to_string()),
-        PathBuf::from("."),
+        temp_dir.path().to_path_buf(),
         vec![],
         vec![],
         vec![],
@@ -240,7 +240,7 @@ async fn test_audit_log_append_only() {
         let result = log_audit_entry(
             &format!("fren rename \"%N{}.%E\" --yes", i),
             Some(format!("%N{}.%E", i)),
-            PathBuf::from("."),
+            temp_dir.path().to_path_buf(),
             vec![],
             vec![],
             vec![],

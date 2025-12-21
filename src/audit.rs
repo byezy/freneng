@@ -109,10 +109,26 @@ pub async fn log_audit_entry(
     skipped: Vec<(PathBuf, String)>,
     errors: Vec<(PathBuf, String)>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // Append to audit log file (JSON Lines format) in the working directory
+    // Ensure the working directory exists (create_dir_all succeeds if it already exists)
+    // Note: create_dir_all on empty path succeeds without creating anything
+    if working_directory.as_os_str().is_empty() {
+        return Err("Working directory cannot be empty".into());
+    }
+    fs::create_dir_all(&working_directory).await?;
+    let audit_path = working_directory.join(AUDIT_FILE);
+    
+    // Debug: Log path information
+    eprintln!("DEBUG: working_directory = {:?}", working_directory);
+    eprintln!("DEBUG: audit_path = {:?}", audit_path);
+    eprintln!("DEBUG: audit_path exists before write = {}", audit_path.exists());
+    eprintln!("DEBUG: working_directory exists = {}", working_directory.exists());
+    eprintln!("DEBUG: working_directory is_dir = {}", working_directory.is_dir());
+    
     let entry = AuditEntry {
         timestamp: Local::now(),
         user: get_current_user(),
-        working_directory,
+        working_directory: working_directory.clone(),
         command: command.to_string(),
         pattern,
         successful_count: successful.len(),
@@ -126,22 +142,41 @@ pub async fn log_audit_entry(
     // Serialize to JSON (compact, one line)
     let json = serde_json::to_string(&entry)?;
     
-    // Append to audit log file (JSON Lines format)
+    // Open file with create and append
     let mut file = fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(AUDIT_FILE)
-        .await?;
+        .open(&audit_path)
+        .await
+        .map_err(|e| format!("Failed to open audit file at {:?}: {}", audit_path, e))?;
     
     // Write JSON line with newline
-    file.write_all(json.as_bytes()).await?;
-    file.write_all(b"\n").await?;
-    file.sync_all().await?;
+    file.write_all(json.as_bytes()).await
+        .map_err(|e| format!("Failed to write to audit file: {}", e))?;
+    file.write_all(b"\n").await
+        .map_err(|e| format!("Failed to write newline: {}", e))?;
+    file.sync_all().await
+        .map_err(|e| format!("Failed to sync audit file: {}", e))?;
+    
+    // Drop the file handle to ensure it's closed
+    drop(file);
+    
+    // Debug: Check file status after write
+    eprintln!("DEBUG: audit_path exists after write = {}", audit_path.exists());
+    let metadata_result = fs::metadata(&audit_path).await;
+    eprintln!("DEBUG: fs::metadata result = {:?}", metadata_result);
+    
+    // Verify file was created (use async metadata check)
+    if metadata_result.is_err() {
+        return Err(format!("Audit file was not created at {:?} (after sync delay). Metadata error: {:?}", audit_path, metadata_result.err()).into());
+    }
     
     Ok(())
 }
 
 /// Reads audit log entries from the audit log file asynchronously.
+/// 
+/// Reads from `.fren_audit.log` in the current working directory.
 /// 
 /// # Returns
 /// 
@@ -159,11 +194,13 @@ pub async fn log_audit_entry(
 /// # })
 /// ```
 pub async fn read_audit_log() -> Result<Vec<AuditEntry>, Box<dyn std::error::Error>> {
-    if fs::metadata(AUDIT_FILE).await.is_err() {
+    // Read from current directory (for CLI compatibility)
+    let audit_path = std::env::current_dir()?.join(AUDIT_FILE);
+    if fs::metadata(&audit_path).await.is_err() {
         return Ok(Vec::new());
     }
 
-    let content = fs::read_to_string(AUDIT_FILE).await?;
+    let content = fs::read_to_string(&audit_path).await?;
     let mut entries = Vec::new();
     
     // Parse JSON Lines format (one JSON object per line)
@@ -245,6 +282,8 @@ pub async fn log_audit_from_result(
 
 /// Clears the audit log by deleting the audit file asynchronously.
 /// 
+/// Deletes `.fren_audit.log` from the current working directory.
+/// 
 /// **Warning**: This should be used with caution as it removes the audit trail.
 /// Consider archiving the log instead of deleting it.
 /// 
@@ -253,8 +292,9 @@ pub async fn log_audit_from_result(
 /// * `Ok(())` - Audit log cleared (or didn't exist)
 /// * `Err(Box<dyn Error>)` - If file deletion fails
 pub async fn clear_audit_log() -> Result<(), Box<dyn std::error::Error>> {
-    if fs::metadata(AUDIT_FILE).await.is_ok() {
-        fs::remove_file(AUDIT_FILE).await?;
+    let audit_path = std::env::current_dir()?.join(AUDIT_FILE);
+    if fs::metadata(&audit_path).await.is_ok() {
+        fs::remove_file(&audit_path).await?;
     }
     Ok(())
 }

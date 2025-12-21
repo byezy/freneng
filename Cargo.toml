@@ -25,3 +25,10 @@ futures = "0.3"
 tempfile = "3.8"
 tokio-test = "0.4"
 
+[profile.release]
+# Optimize for minimal binary size
+opt-level = "z"      # Optimize for size
+lto = true          # Link-time optimization
+codegen-units = 1   # Better optimization (slower compile)
+strip = true        # Strip symbols from binary
+
