@@ -1,6 +1,6 @@
 [package]
 name = "freneng"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Core renaming engine for fren - a powerful, async-first file renaming library"
 license = "MIT"

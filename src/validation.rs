@@ -62,19 +62,31 @@ pub struct ValidationResult {
 /// 
 /// # Examples
 /// 
-/// ```ignore
+/// ```
 /// # tokio_test::block_on(async {
 /// use freneng::validation::validate_renames;
 /// use freneng::FileRename;
 /// use std::path::PathBuf;
+/// use tempfile::TempDir;
+/// use tokio::fs;
+/// 
+/// // Create a temporary directory and file for testing
+/// let temp_dir = TempDir::new().unwrap();
+/// let old_file = temp_dir.path().join("old.txt");
+/// let new_file = temp_dir.path().join("new.txt");
+/// 
+/// // Create the source file
+/// fs::write(&old_file, "test content").await.unwrap();
 /// 
 /// let renames = vec![FileRename {
-///     old_path: PathBuf::from("old.txt"),
-///     new_path: PathBuf::from("new.txt"),
+///     old_path: old_file.clone(),
+///     new_path: new_file.clone(),
 ///     new_name: "new.txt".to_string(),
 /// }];
+/// 
 /// let result = validate_renames(&renames, false).await;
 /// assert_eq!(result.valid.len(), 1);
+/// assert_eq!(result.issues.len(), 0);
 /// # })
 /// ```
 pub async fn validate_renames(renames: &[FileRename], overwrite: bool) -> ValidationResult {
