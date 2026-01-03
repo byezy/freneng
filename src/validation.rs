@@ -338,9 +338,18 @@ fn detect_circular_renames(renames: &[FileRename]) -> Vec<(PathBuf, ValidationIs
 /// 
 /// This is a practical test of write permissions rather than just checking
 /// metadata, as permissions can be complex on some systems.
+/// 
+/// Uses a unique test filename to avoid race conditions when multiple validations
+/// run concurrently or when leftover test files exist from previous runs.
 async fn check_directory_writable(dir: &Path) -> Result<(), std::io::Error> {
-    // Try to create a temporary file to test write permissions
-    let test_file = dir.join(".fren_write_test");
+    // Use a unique test filename to avoid conflicts with concurrent validations
+    // or leftover files from previous runs
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let test_file = dir.join(format!(".fren_write_test_{}", timestamp));
     
     match fs::File::create(&test_file).await {
         Ok(_) => {

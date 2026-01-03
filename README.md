@@ -73,7 +73,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-freneng = "0.1.0"
+freneng = "0.1.2"
 tokio = { version = "1", features = ["fs", "io-util", "macros", "rt-multi-thread"] }
 futures = "0.3"
 ```

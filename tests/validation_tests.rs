@@ -321,3 +321,78 @@ async fn test_validate_invalid_format_windows() {
     assert!(matches!(validation.issues[0].1, ValidationIssue::InvalidFormat(_)));
 }
 
+#[tokio::test]
+async fn test_validate_parent_not_writable_false_positive_bug() {
+    // This test reproduces the bug where a leftover test file causes
+    // false positive ParentNotWritable errors
+    let engine = RenamingEngine;
+    let temp_dir = TempDir::new().unwrap();
+    let file = temp_dir.path().join("test.txt");
+    fs::write(&file, "test").await.unwrap();
+    
+    // Create the leftover test file that would cause the bug
+    let test_file = temp_dir.path().join(".fren_write_test");
+    fs::write(&test_file, "leftover").await.unwrap();
+    
+    // Now try to validate a rename - this should pass (directory is writable)
+    // but with the bug, it would fail with ParentNotWritable
+    let preview = engine.generate_preview(&[file.clone()], "new.%E").await.unwrap();
+    let validation = engine.validate(&preview.renames, false).await;
+    
+    println!("=== test_validate_parent_not_writable_false_positive_bug ===");
+    println!("  Valid: {}", validation.valid.len());
+    println!("  Issues: {}", validation.issues.len());
+    if !validation.issues.is_empty() {
+        println!("  Issue: {:?}", validation.issues[0].1);
+    }
+    
+    // The directory IS writable, so validation should pass
+    // If the bug exists, we'd get ParentNotWritable here
+    assert_eq!(validation.valid.len(), 1, "Validation should pass even with leftover test file");
+    assert_eq!(validation.issues.len(), 0, "Should not have ParentNotWritable false positive");
+    
+    // Clean up
+    let _ = fs::remove_file(&test_file).await;
+}
+
+#[tokio::test]
+async fn test_validate_concurrent_writable_checks() {
+    // Test that concurrent validation checks don't interfere with each other
+    let engine = RenamingEngine;
+    let temp_dir = TempDir::new().unwrap();
+    
+    // Create multiple files in the same directory
+    let files: Vec<_> = (0..5)
+        .map(|i| {
+            let file = temp_dir.path().join(format!("test{}.txt", i));
+            (file, format!("new{}.txt", i))
+        })
+        .collect();
+    
+    // Create all files
+    for (file, _) in &files {
+        fs::write(file, "test").await.unwrap();
+    }
+    
+    // Create renames for all files
+    let renames: Vec<_> = files.iter()
+        .map(|(old_path, new_name)| {
+            FileRename {
+                old_path: old_path.clone(),
+                new_path: temp_dir.path().join(new_name),
+                new_name: new_name.clone(),
+            }
+        })
+        .collect();
+    
+    // Validate all concurrently - this should not cause false positives
+    let validation = engine.validate(&renames, false).await;
+    
+    println!("=== test_validate_concurrent_writable_checks ===");
+    println!("  Valid: {}", validation.valid.len());
+    println!("  Issues: {}", validation.issues.len());
+    
+    // All should be valid (directory is writable)
+    assert_eq!(validation.valid.len(), 5, "All files should validate successfully");
+    assert_eq!(validation.issues.len(), 0, "No false positive ParentNotWritable errors");
+}

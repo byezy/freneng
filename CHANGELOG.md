@@ -5,6 +5,18 @@ All notable changes to `freneng` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-01-03
+
+### Fixed
+- Fixed false positive `ParentNotWritable` validation errors caused by leftover test files or concurrent validation checks. The write permission check now uses unique timestamp-based test filenames to avoid conflicts.
+
+### Changed
+- Updated crate description to be more concise
+
+### Added
+- Added comprehensive tests for concurrent validation checks and false positive bug scenarios
+- Added example programs for testing validation behavior
+
 ## [0.1.1] - 2024-12-20
 
 ### Fixed
