@@ -7,7 +7,7 @@ async fn main() {
     let engine = RenamingEngine;
     
     // Get files from frentui directory
-    let frentui_dir = PathBuf::from("/home/byezy/development/RustroverProjects/fren/frentui");
+    let frentui_dir = PathBuf::from("/home/byezy/dev/tools/fren/frentui");
     let files = vec![
         frentui_dir.join("Cargo.toml"),
         frentui_dir.join("README.md"),
