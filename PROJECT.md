@@ -2,7 +2,7 @@
 
 [All projects](../../../WORKSPACE.md)
 
-Project record for this tree, reviewed 19 November 2026. Git facts are from this machine at review time, taken before this file was added.
+Project record for this tree, reviewed 20 December 2026. Git facts are from this machine at review time, taken before this file was added.
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@ Project record for this tree, reviewed 19 November 2026. Git facts are from this
 | Kind | Rename toolkit |
 | Stack | Rust |
 | Repo | byezy/freneng |
-| State | clean, in sync, 2026-01-03 |
+| State | clean, in sync, 2026-11-23 |
 
 ## What it is
 
@@ -28,13 +28,13 @@ This folder is its own git repository.
 - Upstream: `origin/main`
 - Remote: https://github.com/byezy/freneng.git
 - Ahead / behind: 0 ahead, 0 behind
-- Commits: 9
-- Latest commit: 2026-01-03 `0f4cf73` Release v0.1.2: Fix ParentNotWritable false positives
+- Commits: 11
+- Latest commit: 2026-11-23 `7fe89c5` Point workspace paths at ~/dev.
 - Working tree: clean
 
 ## Review
 
-Second pass on 16 November 2026. How this was judged, and how to refresh it, is in [_workspace/review/README.md](../../../_workspace/review/README.md).
+Second pass on 20 December 2026. How this was judged, and how to refresh it, is in [_workspace/review/README.md](../../../_workspace/review/README.md).
 
 Depth for this pass: a file census, the test filenames, the README, and the git snapshot. Tests were not executed. There is no coverage percentage.
 
